@@ -1,0 +1,50 @@
+# Python & Byte-code
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual Environments
+venv/
+env/
+env311/
+facegenerationusingdiffusion/env311/
+.venv/
+ENV/
+
+# Model Checkpoints & Large Weights
+checkpoints/
+models/*.pt
+models/*.pth
+models/*.bin
+models/*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+
+# Datasets & Processed Media
+data/raw/
+data/processed/
+dataset/*.csv
+dataset/*.zip
+dataset/*.tar.gz
+
+# Logs & Output Artifacts
+logs/
+outputs/
+
+# Temporary / Verification Files
+verify_*.txt
+
+# IDEs & System Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+
+# Datasets (optional if very large)
+dataset/
+data/

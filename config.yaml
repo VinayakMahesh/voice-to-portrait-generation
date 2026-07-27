@@ -1,0 +1,107 @@
+# ============================================================
+# Voice-to-Portrait Project Configuration
+# ============================================================
+
+project:
+  name: "Voice-to-Portrait GAN"
+  version: "1.0.0"
+  seed: 42
+
+# ----- Dataset -----
+dataset:
+  name: "avspeech"                 # Using AVSpeech dataset (CSV from Google)
+  csv_train: "./dataset/avspeech_train.csv"   # AVSpeech train CSV
+  csv_test:  "./dataset/avspeech_test.csv"    # AVSpeech test CSV
+  raw_data_dir: "./data/raw"       # Raw downloaded videos/audio
+  processed_dir: "./data/processed" # Preprocessed (audio, face) pairs
+  train_split: 0.90
+  val_split:   0.05
+  test_split:  0.05
+  min_audio_duration: 3.0         # Minimum audio clip length (seconds)
+  max_audio_duration: 10.0        # Maximum audio clip length (seconds)
+
+# ----- Audio Preprocessing -----
+audio:
+  sample_rate: 16000              # 16 kHz
+  n_mels: 80                      # Number of mel filterbanks
+  n_fft: 512
+  hop_length: 160                 # 10ms hop at 16kHz
+  win_length: 400                 # 25ms window at 16kHz
+  fmin: 50
+  fmax: 8000
+  segment_length: 3.0             # Seconds per training clip
+  normalize: true
+
+# ----- Image Settings -----
+image:
+  size: 256                       # Output portrait resolution (256x256)
+  channels: 3                     # RGB
+  normalize_mean: [0.5, 0.5, 0.5]
+  normalize_std:  [0.5, 0.5, 0.5]
+
+# ----- Model Architecture -----
+model:
+  voice_encoder:
+    embedding_dim: 512            # Output face embedding dimension
+    conv_channels: [64, 128, 256, 512, 512, 512]
+    dropout: 0.3
+
+  face_generator:
+    input_dim: 512                # Must match voice_encoder.embedding_dim
+    base_channels: 512            # Starting channel size for upsampling
+    output_channels: 3            # RGB output
+    norm: "instance"              # Options: batch, instance, none  (batch causes mode collapse)
+
+  discriminator:
+    base_channels: 64
+    n_layers: 5
+    norm: "instance"
+    use_spectral_norm: true
+
+# ----- Training -----
+training:
+  batch_size: 16
+  num_epochs: 50
+  num_workers: 4
+  pin_memory: true
+
+  optimizer:
+    type: "adam"
+    lr_generator: 0.0002
+    lr_discriminator: 0.0002
+    beta1: 0.5
+    beta2: 0.999
+
+  scheduler:
+    type: "cosine"
+    warmup_epochs: 5
+
+  # Loss weights
+  loss:
+    lambda_adversarial: 5.0       # Dominant — adversarial signal must drive diversity
+    lambda_perceptual: 1.5        # Lowered — too high causes average-face collapse
+    lambda_pixel: 0.5             # Ramped 0→1 over 20 epochs — prevents grey averaging
+    lambda_embedding: 1.0         # Diversity loss — penalises collapsed voice embeddings
+    lambda_saturation: 3.0        # NEW — penalises grey/desaturated outputs directly
+
+  # Checkpointing
+  checkpoint_dir: "./checkpoints"
+  save_every_n_epochs: 1
+  keep_last_n_checkpoints: 3
+
+  # Logging
+  log_dir: "./logs"
+  log_every_n_steps: 50
+  sample_every_n_epochs: 1       # Save sample generated images
+
+# ----- Inference -----
+inference:
+  checkpoint: "./checkpoints/best_model.pt"
+  output_dir: "./outputs"
+  device: "auto"                  # Options: auto, cuda, cpu
+
+# ----- Demo -----
+demo:
+  host: "0.0.0.0"
+  port: 7860
+  share: false
